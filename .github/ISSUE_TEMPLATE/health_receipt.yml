@@ -1,0 +1,53 @@
+name: "体检回执（30 秒）"
+description: "照着《开跑前 7 条体检清单》检查过了？花 30 秒回个执，让下一个人知道清单拦没拦下。"
+labels: ["体检回执"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        这是「开跑前体检」的回执入口——**不是 bug 报告**，没有对错，点选即可。
+
+        > 没有 GitHub 账号？不用注册：在你看过的那篇文章的**评论区回一句**「体检过了，拦下 X 条」也算，效果相同。
+
+  - type: dropdown
+    id: generator
+    attributes:
+      label: "1 / 你用哪个生成器跑 AI 漫剧？"
+      options:
+        - 即梦
+        - 可灵
+        - 剪映
+        - ComfyUI
+        - LocalMiniDrama 本体
+        - 其他
+    validations:
+      required: true
+
+  - type: dropdown
+    id: caught
+    attributes:
+      label: "2 / 开跑前体检，7 条里拦下了几条问题？"
+      options:
+        - "0 条（这次没拦下，但查过了）"
+        - "1–2 条"
+        - "3–5 条"
+        - "6–7 条"
+        - 还没跑完，先回个执
+    validations:
+      required: true
+
+  - type: textarea
+    id: useful
+    attributes:
+      label: "3 / 哪条最有用？或者哪条在你的工具上没法查？（选填）"
+      description: "一句话就行。填不了「没法查」的条目，我们会优先改进它。"
+      placeholder: "例：第 3 条参考图超预算，正好拦住了我——我本来要塞 6 张图。"
+    validations:
+      required: false
+
+  - type: markdown
+    attributes:
+      value: |
+        回执是公开的，它会变成「清单真的有人用」的记录。谢谢你这 30 秒。
+
+        清单在这里：`docs/` 下的《开跑前 7 条体检清单》｜完整开源实现：LocalMiniDrama（MIT）
