@@ -1,0 +1,46 @@
+name: 功能建议 / Feature
+description: 想要一个现在没有的能力
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        路线图里已有的项（批量并行调度、BGM/音效轨、更多视频 Provider、无 Key 演示模式）欢迎补充你的具体场景，
+        但请说明「为什么现有做法不够」，否则很难排期。
+
+  - type: textarea
+    id: scenario
+    attributes:
+      label: 你的场景
+      description: 你在做什么内容、一集多少镜、卡在哪一步
+      placeholder: |
+        做方言短剧，一集 90 镜，三个固定角色 + 每集 5 个群演。
+        现在每个群演都要单独建立绘，做不完。
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 你希望的解法
+      description: 具体到界面上点哪里、输入什么、输出什么最好
+    validations:
+      required: true
+
+  - type: textarea
+    id: workaround
+    attributes:
+      label: 现在怎么绕过去的
+      description: 有临时方案说明这个需求还没到卡死；没有也说明情况
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: 是否愿意参与
+      options:
+        - label: 我可以提 PR
+        - label: 我可以提供测试样本（剧本/成片）
+        - label: 我只能描述需求

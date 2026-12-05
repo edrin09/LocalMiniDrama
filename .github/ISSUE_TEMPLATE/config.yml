@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 先看「边界与已知问题」
+    url: https://github.com/edrin09/LocalMiniDrama#边界与已知问题
+    about: 429/401、黑边变形、旋转 90°、成本与一致性边界，这几类问题已有结论，可能不用开 issue
+  - name: 使用与部署问题
+    url: https://github.com/edrin09/LocalMiniDrama#快速开始
+    about: 环境要求、四条命令、run_dev.bat 与常见启动错误

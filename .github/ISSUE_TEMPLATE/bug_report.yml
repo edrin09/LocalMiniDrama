@@ -1,0 +1,92 @@
+name: 问题反馈 / Bug
+description: 跑不通、生成失败、结果不对
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **提问前请先看 README 的「边界与已知问题」，这几类问题已有结论：**
+        - 视频接口 429/5xx：已做退避重试，等一会儿或换时段
+        - 401/402/403：Key 失效或余额不足，会熔断
+        - 成片黑边/变形：画幅是生成参数，改项目规格必须重新生成素材
+        - 画面旋转 90°：合成阶段会自动纠正自然朝向，但恢复不回 9:16 构图
+
+        只写「跑不起来」很难定位。请尽量把下面填全。
+
+  - type: dropdown
+    id: stage
+    attributes:
+      label: 出问题的环节
+      options:
+        - 安装 / 启动
+        - 剧本拆解
+        - 角色 / 场景 / 道具生成
+        - 分镜首帧
+        - 图生视频
+        - 配音
+        - 合成成片
+        - 界面 / 交互
+        - 其他
+    validations:
+      required: true
+
+  - type: textarea
+    id: what
+    attributes:
+      label: 现象
+      description: 你做了什么、期望什么、实际发生了什么
+      placeholder: |
+        1. 新建项目选 9:16，粘贴 8 镜剧本
+        2. 点「一键生成」
+        3. 第 3 镜首帧生成后报错，日志显示 ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: log
+    attributes:
+      label: 报错与日志
+      description: 前端生成日志面板的内容，或 `backend/crash.log` 末尾 50 行。**贴之前先删掉 API Key**
+      render: shell
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: 版本 / 提交
+      description: `git rev-parse --short HEAD` 的输出，或下载的压缩包日期
+    validations:
+      required: true
+
+  - type: textarea
+    id: env
+    attributes:
+      label: 环境
+      placeholder: |
+        系统：Windows 11 / macOS 14 / Ubuntu 22.04
+        Node：v20.x
+        ffmpeg：ffmpeg -version 首行（是否为完整版，是否含 libx264 / aac / subtitles）
+        模型供应商：Agnes / 其他（不要贴 Key）
+    validations:
+      required: true
+
+  - type: dropdown
+    id: configured
+    attributes:
+      label: 是否已配置可用的模型 Key 并测试通过
+      options:
+        - 已配置，界面里「测试连接」通过
+        - 已配置，但测试连接失败
+        - 用的是示例占位 Key
+    validations:
+      required: true
+
+  - type: textarea
+    id: media
+    attributes:
+      label: 截图 / 录屏
+      description: 界面问题请截图；生成结果问题请贴出该镜的首帧与角色立绘（可直接拖进输入框）
+    validations:
+      required: false

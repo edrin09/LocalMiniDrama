@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>LocalMiniDrama · 剧本进去，成片出来</title>
+<meta name="description" content="本地跑的 AI 漫剧/短剧生产线：剧本自动拆解、跨镜锁脸、生成前体检、出图后质检、首尾帧接力、方言配音、ffmpeg 出片。MIT 开源，Vue3 + NestJS + SQLite。" />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="LocalMiniDrama · 剧本进去，成片出来" />
+<meta property="og:description" content="脸不崩，画幅不乱，流水线不用人肉粘。开源 AI 短剧生产线。" />
+<meta property="og:image" content="https://edrin09.github.io/LocalMiniDrama/social-preview.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<link rel="icon" href="favicon-32.png" sizes="32x32" />
+<link rel="apple-touch-icon" href="apple-touch-icon.png" />
+<style>
+  :root{
+    --bg:#0b0a18;
+    --bg-soft:#12101f;
+    --card:rgba(255,255,255,.035);
+    --card-hover:rgba(255,255,255,.06);
+    --line:rgba(255,255,255,.09);
+    --line-strong:rgba(255,255,255,.16);
+    --text:#f2f0fa;
+    --muted:#a9a4c4;
+    --dim:#7d7896;
+    --accent:#8b6cff;
+    --accent-2:#57d0ff;
+    --radius:14px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    line-height:1.7;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  a{color:inherit;text-decoration:none}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+
+  /* ---------- 背景光 ---------- */
+  .aura{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+  .aura::before,.aura::after{content:"";position:absolute;border-radius:50%;filter:blur(120px)}
+  .aura::before{width:680px;height:680px;left:-220px;top:-320px;background:rgba(124,92,255,.30)}
+  .aura::after{width:560px;height:560px;right:-200px;top:280px;background:rgba(64,196,255,.12)}
+
+  /* ---------- 导航 ---------- */
+  header{position:sticky;top:0;z-index:20;backdrop-filter:blur(14px);background:rgba(11,10,24,.72);border-bottom:1px solid var(--line)}
+  .nav{display:flex;align-items:center;gap:28px;height:64px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:650;letter-spacing:.2px}
+  .brand svg{width:30px;height:30px;flex:none}
+  .brand b{font-size:15px}
+  .brand span{color:var(--dim);font-size:12px;font-weight:500;letter-spacing:.6px}
+  .nav-links{display:flex;gap:22px;margin-left:auto;font-size:14px;color:var(--muted)}
+  .nav-links a:hover{color:var(--text)}
+  .btn{
+    display:inline-flex;align-items:center;gap:8px;
+    padding:9px 16px;border-radius:10px;font-size:14px;font-weight:600;
+    border:1px solid var(--line-strong);background:var(--card);color:var(--text);
+    transition:background .18s,border-color .18s,transform .18s;
+  }
+  .btn:hover{background:var(--card-hover);border-color:rgba(255,255,255,.26);transform:translateY(-1px)}
+  .btn-primary{background:linear-gradient(135deg,#8b6cff,#5a3cf0);border-color:transparent;box-shadow:0 8px 24px rgba(124,92,255,.28)}
+  .btn-primary:hover{background:linear-gradient(135deg,#9a7eff,#6749f5)}
+
+  /* ---------- 首屏 ---------- */
+  .hero{position:relative;z-index:1;padding:76px 0 40px}
+  .hero-grid{display:grid;grid-template-columns:1.08fr .92fr;gap:52px;align-items:center}
+  .eyebrow{
+    display:inline-flex;align-items:center;gap:8px;
+    font-size:12.5px;letter-spacing:.4px;color:#cfc6ff;
+    border:1px solid rgba(169,139,255,.34);background:rgba(124,92,255,.10);
+    padding:5px 12px;border-radius:999px;margin-bottom:22px;
+  }
+  .eyebrow i{width:6px;height:6px;border-radius:50%;background:#7ef0ff;display:block}
+  h1{font-size:clamp(30px,4.2vw,52px);line-height:1.22;letter-spacing:-.8px;font-weight:800}
+  h1 em{
+    font-style:normal;
+    background:linear-gradient(100deg,#a98bff 10%,#57d0ff 92%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .lead{margin-top:20px;font-size:16.5px;color:var(--muted);max-width:520px}
+  .lead strong{color:var(--text);font-weight:600}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px}
+  .chip{font-size:13px;color:#cfc9ee;background:var(--card);border:1px solid var(--line);padding:6px 12px;border-radius:999px}
+  .cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
+  .meta{margin-top:16px;font-size:12.5px;color:var(--dim)}
+
+  .shot{
+    position:relative;border-radius:16px;overflow:hidden;
+    border:1px solid rgba(169,139,255,.30);
+    box-shadow:0 30px 80px rgba(0,0,0,.55);
+    transform:rotate(-1.6deg);
+  }
+  .shot img{display:block;width:100%;height:auto}
+
+  /* ---------- 通用区块 ---------- */
+  section{position:relative;z-index:1;padding:64px 0}
+  .sec-head{margin-bottom:34px;max-width:780px}
+  .kicker{font-size:12.5px;letter-spacing:2px;color:var(--accent-2);text-transform:uppercase;font-weight:600}
+  h2{font-size:clamp(24px,3vw,32px);line-height:1.3;letter-spacing:-.4px;margin-top:10px;font-weight:700}
+  .sec-head p{margin-top:12px;color:var(--muted);font-size:15px}
+
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:22px}
+  .card h3{font-size:15.5px;margin-bottom:8px;display:flex;align-items:center;gap:9px}
+  .card p{font-size:14px;color:var(--muted)}
+  .num{
+    font-size:11.5px;font-weight:700;color:#0b0a18;background:linear-gradient(135deg,#a98bff,#57d0ff);
+    width:20px;height:20px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;flex:none;
+  }
+
+  /* ---------- 对比表 ---------- */
+  .table-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:var(--radius);background:var(--card)}
+  table{width:100%;border-collapse:collapse;font-size:13.5px;min-width:720px}
+  th,td{padding:12px 14px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+  thead th{font-size:12.5px;color:var(--muted);font-weight:600;background:rgba(255,255,255,.02)}
+  tbody tr:last-child td{border-bottom:none}
+  td:first-child{color:var(--text);font-weight:600;white-space:nowrap}
+  td{color:var(--muted)}
+  .col-us{background:rgba(124,92,255,.10)}
+  thead .col-us{color:#cfc6ff}
+  .col-us strong{color:var(--text)}
+
+  /* ---------- 预览 ---------- */
+  .shots{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .shots figure{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;display:flex;flex-direction:column}
+  .shots figure:first-child{grid-column:1/-1}
+  .shots img{display:block;width:100%;height:auto}
+  .shots figcaption{margin-top:auto;padding:11px 14px;font-size:12.5px;line-height:1.6;color:var(--muted);border-top:1px solid var(--line);background:rgba(255,255,255,.012)}
+
+  /* ---------- 快速开始 ---------- */
+  pre{
+    background:#080714;border:1px solid var(--line);border-radius:var(--radius);
+    padding:20px 22px;overflow-x:auto;font-size:13px;line-height:1.85;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+    color:#cfd3e6;
+  }
+  pre .c{color:#6f6a8c}
+  pre .k{color:#7ef0ff}
+  .quick-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:16px;align-items:start}
+
+  /* ---------- 边界 ---------- */
+  .limits{list-style:none;display:grid;gap:12px}
+  .limits li{
+    display:grid;grid-template-columns:auto 1fr;gap:12px;
+    padding:14px 16px;border-left:2px solid rgba(255,180,120,.5);
+    background:rgba(255,180,120,.045);border-radius:0 10px 10px 0;
+    font-size:14px;color:var(--muted);
+  }
+  .limits b{color:var(--text);display:block;margin-bottom:2px;font-size:14px}
+  .limits .tag{font-size:11px;color:#ffcf9a;letter-spacing:.5px;padding-top:3px}
+
+  /* ---------- 页脚 ---------- */
+  footer{position:relative;z-index:1;border-top:1px solid var(--line);padding:34px 0 46px;margin-top:20px}
+  .foot{display:flex;flex-wrap:wrap;gap:20px;align-items:center;justify-content:space-between;font-size:13px;color:var(--dim)}
+  .foot-links{display:flex;flex-wrap:wrap;gap:18px}
+  .foot-links a:hover{color:var(--text)}
+
+  @media (max-width:900px){
+    .hero-grid,.grid3,.grid2,.shots,.quick-grid{grid-template-columns:1fr}
+    .nav-links{display:none}
+    .hero{padding:52px 0 24px}
+    .shot{transform:none}
+    section{padding:48px 0}
+  }
+</style>
+</head>
+<body>
+<div class="aura"></div>
+
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="#top" aria-label="LocalMiniDrama 首页">
+      <svg viewBox="0 0 96 96" aria-hidden="true">
+        <defs>
+          <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#8b6cff"/><stop offset=".55" stop-color="#5a3cf0"/><stop offset="1" stop-color="#3b1fb8"/>
+          </linearGradient>
+        </defs>
+        <rect width="96" height="96" rx="21" fill="url(#g)"/>
+        <rect x="41" y="19" width="34" height="48" rx="7" fill="none" stroke="#fff" stroke-opacity=".34" stroke-width="4"/>
+        <rect x="21" y="27" width="34" height="48" rx="7" fill="#fff" fill-opacity=".10" stroke="#fff" stroke-width="4.5"/>
+        <path d="M34.5 43.2 L49.2 51 L34.5 58.8 Z" fill="#fff"/>
+      </svg>
+      <b>LocalMiniDrama</b><span>本地 AI 漫剧工厂</span>
+    </a>
+    <nav class="nav-links">
+      <a href="#problem">解决什么</a>
+      <a href="#how">机制</a>
+      <a href="#compare">对比</a>
+      <a href="#preview">预览</a>
+      <a href="#start">快速开始</a>
+    </nav>
+    <a class="btn btn-primary" href="https://github.com/edrin09/LocalMiniDrama" target="_blank" rel="noreferrer">GitHub · Star</a>
+  </div>
+</header>
+
+<main id="top">
+
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <div class="eyebrow"><i></i>开源 · MIT · 单机运行，不需要 Redis / Docker</div>
+        <h1>剧本进去，成片出来。<br /><em>脸不崩，画幅不乱。</em></h1>
+        <p class="lead">
+          一个跑在你自己电脑上的 AI 漫剧 / 短剧生产线。剧本原文交给模型拆成角色与分镜，
+          跨镜锁脸靠工程约束而不是抽卡，最后 <strong>ffmpeg 自动抽尾帧、接首帧、烧字幕、混对白</strong>，一条命令出竖屏 mp4。
+        </p>
+        <div class="chips">
+          <span class="chip">6 层视觉锚点</span>
+          <span class="chip">参考图 ≤ 5</span>
+          <span class="chip">体检 7 条</span>
+          <span class="chip">质检 4 条</span>
+          <span class="chip">6 种方言</span>
+        </div>
+        <div class="cta">
+          <a class="btn btn-primary" href="https://github.com/edrin09/LocalMiniDrama" target="_blank" rel="noreferrer">去 GitHub 看看</a>
+          <a class="btn" href="#start">四条命令跑起来</a>
+        </div>
+        <p class="meta">Vue 3 · NestJS · Prisma + SQLite · ffmpeg · 仓库不含任何 API Key</p>
+      </div>
+      <div class="shot">
+        <img src="screenshots/03-episode-edit.png" alt="分镜工作台：左侧分镜列表与体检结果，右侧首帧、尾帧、视频三栏预览" />
+      </div>
+    </div>
+  </section>
+
+  <section id="problem">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="kicker">The real problem</div>
+        <h2>难的不是生成一个镜头，<br />是第 30 个镜头还是同一张脸</h2>
+        <p>单镜生成器已经足够好。但一部戏有 80 到 120 个镜头，问题全都出在镜头之间。</p>
+      </div>
+      <div class="grid3">
+        <div class="card">
+          <h3><span class="num">1</span>第 30 镜换脸</h3>
+          <p>提示词写得再细，模型也会漂。一旦换脸，只能整集重跑，前面的钱和时间全废。</p>
+        </div>
+        <div class="card">
+          <h3><span class="num">2</span>画幅互相打架</h3>
+          <p>生图一个比例、生视频另一个比例，合成时硬裁一刀，人物被压扁、构图被切掉。</p>
+        </div>
+        <div class="card">
+          <h3><span class="num">3</span>中间全靠人肉粘</h3>
+          <p>下视频、抽尾帧、传首帧、对字幕、混音轨——一集 80 镜，就是 80 次重复劳动。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="how">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="kicker">How it works</div>
+        <h2>一致性做成约束，不是技巧</h2>
+        <p>不是「换个更强的提示词」，而是把每个可能漂的环节，都在代码里钉住。</p>
+      </div>
+      <div class="grid3">
+        <div class="card">
+          <h3>跨镜锁脸</h3>
+          <p>全剧共享角色，按姓名去重复用；每个角色锁 6 层视觉锚点（面部轮廓 / 发型发色 / 五官 / 体型 / 服装与主色 / 标志物与气质）。</p>
+        </div>
+        <div class="card">
+          <h3>参考图有预算</h3>
+          <p>首帧注入该镜所有角色立绘，硬上限 5 张——超出供应商直接拒绝。多角色逐个写锁脸，并强制服装主色互斥，避免两人撞色。</p>
+        </div>
+        <div class="card">
+          <h3>生成前体检</h3>
+          <p>同框超过 3 人、一镜多个说话人、参考图超预算、场景缺图——开跑前就标到「哪一镜的哪一处」，而不是出片后才发现。</p>
+        </div>
+        <div class="card">
+          <h3>出图后质检</h3>
+          <p>用视觉模型按 4 条规则复检：脸型发型、服装配色、串脸、文字水印。不合格把问题写回提示词重画一次，仍不合格才交人工。</p>
+        </div>
+        <div class="card">
+          <h3>首尾帧接力</h3>
+          <p>尾帧从上一段视频里直接抽出，作为下一镜 keyframe 的首帧。镜头之间不跳，也不用你手动搬文件。</p>
+        </div>
+        <div class="card">
+          <h3>画幅是生成参数</h3>
+          <p>建项目时定死规格，生图、生视频、合成共用同一份。不做后期硬裁，所以画面不会被压变形。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="compare">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="kicker">Trade-offs</div>
+        <h2>它是什么，不是什么</h2>
+        <p>只做能力对比，不评价任何具体产品。你按自己的工作方式选。</p>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>能力</th>
+              <th>单镜生成器</th>
+              <th>自己搭工作流</th>
+              <th>批量 SaaS 平台</th>
+              <th class="col-us">LocalMiniDrama</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>跨镜锁脸</td><td>靠提示词，随缘</td><td>能，但要自己搭</td><td>平台承诺，过程不透明</td><td class="col-us"><strong>锚点 + 参考图 + 质检</strong></td></tr>
+            <tr><td>生成前体检</td><td>无</td><td>无</td><td>无</td><td class="col-us"><strong>7 条规则</strong></td></tr>
+            <tr><td>出图后质检</td><td>无</td><td>需自建</td><td>部分</td><td class="col-us"><strong>4 条规则，自动重画</strong></td></tr>
+            <tr><td>镜头接力</td><td>手动下载再上传</td><td>手动</td><td>平台代劳</td><td class="col-us"><strong>自动抽尾帧续接</strong></td></tr>
+            <tr><td>方言配音</td><td>部分支持</td><td>需接 TTS 节点</td><td>少见</td><td class="col-us"><strong>6 种，三级覆写</strong></td></tr>
+            <tr><td>可改 / 二次开发</td><td>不能</td><td>能，门槛极高</td><td>不能</td><td class="col-us"><strong>MIT 源码</strong></td></tr>
+            <tr><td>成本结构</td><td>订阅或按条</td><td>自付算力</td><td>按条，不易预估</td><td class="col-us"><strong>自带 Key，自己算</strong></td></tr>
+            <tr><td>上手成本</td><td>极低</td><td>极高</td><td>低</td><td class="col-us">中：Node + ffmpeg + Key</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="preview">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="kicker">Preview</div>
+        <h2>真实界面，不是概念图</h2>
+      </div>
+      <div class="shots">
+        <figure>
+          <img src="screenshots/03-episode-edit.png" alt="分镜工作台" loading="lazy" />
+          <figcaption>分镜工作台：左侧分镜列表与体检结果，右侧首帧 / 尾帧 / 视频三栏预览，角色、场景、道具、方言一次绑定</figcaption>
+        </figure>
+        <figure>
+          <img src="screenshots/02-project-detail.png" alt="项目详情：分集列表与生成进度" loading="lazy" />
+          <figcaption>项目详情：分集进度、批量拆解与一键生成</figcaption>
+        </figure>
+        <figure>
+          <img src="screenshots/05-assets.png" alt="资产中心：角色、场景、道具的形象图" loading="lazy" />
+          <figcaption>资产中心：角色 / 场景 / 道具的形象图统一管理</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section id="start">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="kicker">Quick start</div>
+        <h2>四条命令，用你自己的剧本跑一集</h2>
+        <p>需要 Node.js ≥ 18、完整版 ffmpeg（含 libx264 / aac / subtitles），以及一个可用的模型 Key。</p>
+      </div>
+      <div class="quick-grid">
+        <pre><code><span class="c"># 1. 拉仓库，准备配置</span>
+git clone https://github.com/edrin09/LocalMiniDrama.git
+cd LocalMiniDrama
+cp .env.example .env      <span class="c"># 填 AGNES_API_KEY 与 FFMPEG_PATH</span>
+
+<span class="c"># 2. 后端（默认 5679）</span>
+cd backend && npm install
+DATABASE_URL="file:../../data/lmd.db" npx prisma db push
+npm run start:dev
+
+<span class="c"># 3. 前端（默认 3013）</span>
+cd ../frontend && npm install && npm run dev</code></pre>
+        <div class="card">
+          <h3>Windows 用户</h3>
+          <p style="margin-bottom:14px">双击根目录的 <code>run_dev.bat</code>，它会清端口、装依赖，同时拉起前后端。</p>
+          <h3 style="margin-top:18px">第一次使用</h3>
+          <p>新建项目（竖屏选 9:16）→ 进入分集，把剧本粘到「剧本」页签 → AI 拆解 → 预览确认 → 生成角色 / 场景 / 道具图 → 一键生成。</p>
+          <p style="margin-top:14px;color:var(--dim);font-size:13px">装不上或跑不通，请到 GitHub Issues 贴报错与 <code>backend/crash.log</code>。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="limits">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="kicker">Boundaries</div>
+        <h2>先把做不到的说清楚</h2>
+        <p>写清楚边界，比拍胸脯有用。这些是当前版本的真实状态。</p>
+      </div>
+      <ul class="limits">
+        <li><span class="tag">01</span><span><b>「本地」指编排和素材，不指模型</b>编排、数据库、角色图、首尾帧、片段、成片都在你自己的机器上；剧本拆解、生图、生视频、配音走供应商云端，用你的 Key。仓库目前没有内置本地模型。</span></li>
+        <li><span class="tag">02</span><span><b>一致性不是 100%</b>锚点、参考图、两级质检是降低崩的概率，并把返工范围缩小到单镜，不是保证不崩。5 张参考图是供应商硬上限，角色多于 4 人时必然有人只靠文字锁定。</span></li>
+        <li><span class="tag">03</span><span><b>未完成的能力</b>批量多集并行调度、背景音乐与音效轨、更多视频 Provider——都在路线图里，尚未实现。</span></li>
+        <li><span class="tag">04</span><span><b>成本按供应商价目算</b>仓库不提供成本数字。跑批前先看账户余额与限流；401/402/403 会熔断，避免盗刷。</span></li>
+        <li><span class="tag">05</span><span><b>生成内容合规由使用者负责</b>本项目只提供工具。发布时请遵守所在地区法律法规与平台规则，并按《人工智能生成合成内容标识办法》要求自行添加标识。</span></li>
+      </ul>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <div>MIT License · 仅供学习与技术研究 · 仓库不含任何 API Key</div>
+    <div class="foot-links">
+      <a href="https://github.com/edrin09/LocalMiniDrama" target="_blank" rel="noreferrer">GitHub</a>
+      <a href="https://gitee.com/edrin/LocalMiniDrama" target="_blank" rel="noreferrer">Gitee</a>
+      <a href="https://github.com/edrin09/LocalMiniDrama/issues" target="_blank" rel="noreferrer">问题反馈</a>
+      <a href="https://github.com/edrin09/LocalMiniDrama/blob/master/CONTRIBUTING.md" target="_blank" rel="noreferrer">参与共建</a>
+    </div>
+  </div>
+</footer>
+</body>
+</html>
