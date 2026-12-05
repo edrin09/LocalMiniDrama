@@ -5,7 +5,11 @@
 
 ---
 
-## 1. 门面 5 分钟清单（需人工，无 API 凭据）
+## 1. 门面清单
+
+> **2026-12-05 已用 API 完成**：description、20 个 topics、Pages、homepage。
+> 以下保留为「当前生效值 + 复现步骤」，改口径时照此覆盖，不要凭记忆重写。
+> 仍需人工的只有 §1.4（头像与社交预览图，GitHub 无对应 API）。
 
 ### 1.0 品牌资产（已就绪，直接上传）
 
@@ -20,13 +24,23 @@
 > 原来的头像是 emoji 🎬，在深色与浅色背景下表现不一致，且无法派生 favicon。现已统一为几何标记。
 > 重出 PNG：`chrome --headless --force-device-scale-factor=4 --window-size=96,96 --default-background-color=00000000 --screenshot=docs/logo.png docs/logo.svg`
 
-### 1.1 GitHub 仓库描述
+### 1.1 GitHub 仓库描述（线上生效值）
 
-打开 <https://github.com/edrin09/LocalMiniDrama> → 右上 About ⚙️ → Description 粘贴：
+若要改，打开 <https://github.com/edrin09/LocalMiniDrama> → 右上 About ⚙️，或：
+
+```bash
+curl -X PATCH -H "Authorization: Bearer $GITHUB_TOKEN" \
+  https://api.github.com/repos/edrin09/LocalMiniDrama \
+  -d '{"description":"..."}'
+```
+
+当前生效：
 
 ```text
-本地跑的 AI 漫剧/短剧生产线：剧本自动拆解 → 跨镜锁脸 → 生成前体检 + 出图后质检 → 首尾帧接力 → 方言配音 → ffmpeg 成片。Vue3 + NestJS + SQLite，编排与素材都在本机，MIT。
+AI 漫剧/短剧生成流水线：剧本拆解 → 多角色一致性 → 分镜首尾帧 → 图生视频 → 方言配音 → ffmpeg 成片。跨镜锁脸、生成前体检、出图后质检。Vue3 + NestJS + SQLite，编排与素材留在本机，模型走你配的 Key。
 ```
+
+> 旧描述结尾是「数据不出本机」，属 §1.3 红线表述，已于本轮删除。
 
 英文版（同一输入框，换行后接）：
 
@@ -36,45 +50,49 @@ Self-hosted AI short-drama pipeline: script → storyboard → character-consist
 
 > 描述的作用是**被搜到**，不是抒情。把「AI 短剧 / 漫剧 / 分镜 / 角色一致性」这几个词放在前 40 个字符内。
 
-### 1.2 Topics（上限 20 个，粘贴后逐个回车）
+### 1.2 Topics（线上生效 20 个）
 
-```text
-ai
-aigc
-ai-video
-text-to-video
-image-to-video
-video-generation
-short-drama
-ai-short-drama
-comic-drama
-tts
-ffmpeg
-video-editing
-content-creation
-prompt-engineering
-llm
-local-first
-self-hosted
-nestjs
-vue3
-sqlite
+写入用专用接口（`PATCH /repos/{owner}/{repo}` **不会**更新 topics，别用错）：
+
+```bash
+curl -X PUT -H "Authorization: Bearer $GITHUB_TOKEN" \
+  -H "Accept: application/vnd.github+json" \
+  https://api.github.com/repos/edrin09/LocalMiniDrama/topics \
+  -d '{"names":["ai","aigc","ai-video","animated-comic","character-consistency","comic-drama","content-creation","ffmpeg","image-to-video","local-first","nestjs","prisma","short-drama","sqlite","storyboard","text-to-image","text-to-video","tts","video-generation","vue3"]}'
 ```
 
-变化说明：原 13 个里缺 `ai-video` / `text-to-video` / `image-to-video` / `content-creation` / `prompt-engineering`，补上；`prisma` 让位给 `video-editing`（搜的人更多）。
+当前生效（20 个）：
 
-### 1.3 主页链接（Homepage）与落地页上线
+```text
+ai  aigc  ai-video  animated-comic  character-consistency
+comic-drama  content-creation  ffmpeg  image-to-video  local-first
+nestjs  prisma  short-drama  sqlite  storyboard
+text-to-image  text-to-video  tts  video-generation  vue3
+```
 
-`docs/index.html` 是单页落地页，零外部依赖（不引 CDN），本地双击即可预览。上线只差一次设置：
+取舍说明：**没有**采用 `llm` / `prompt-engineering` / `self-hosted` / `video-editing` 这类泛词——搜索结果前几页被通用项目占满，且 `llm` 会引来看「模型怎么调」而非「短剧怎么出」的人。换成 `character-consistency` / `storyboard` / `animated-comic` / `text-to-image` 四个精准长尾，正好对应方案的四个卖点。`prisma` 保留（技术栈检索），`local-first` 保留但**不再暗示完全离线**。
 
-1. 仓库 `Settings → Pages`
-2. Source 选 `Deploy from a branch`，分支 `master`，目录 `/docs`
-3. 等 1–2 分钟，地址为 `https://edrin09.github.io/LocalMiniDrama/`
-4. 回到 About，把 Homepage 填成上面这个地址
+### 1.3 落地页与 Homepage（已上线）
 
-> `docs/.nojekyll` 已放好，避免 Jekyll 处理静态资源。
-> 落地页里的 `og:image` 已写成该绝对地址，Pages 上线前分享卡片不生效，属正常。
-> Gitee 的「项目主页」同样填落地页地址，不要指向自己。
+**状态**：已开启 `master` + `/docs`，站点 <https://edrin09.github.io/LocalMiniDrama/>（构建 `built`，实测 HTTP 200，三张截图与 logo 均 200）。
+Homepage 已从「Gitee 镜像」改为该地址——把官网指向自己的镜像属明显错误，已纠正。
+
+复现 / 重建命令：
+
+```bash
+# 开启
+curl -X POST -H "Authorization: Bearer $GITHUB_TOKEN" \
+  https://api.github.com/repos/edrin09/LocalMiniDrama/pages \
+  -d '{"source":{"branch":"master","path":"/docs"}}'
+
+# 查看构建
+curl -H "Authorization: Bearer $GITHUB_TOKEN" \
+  https://api.github.com/repos/edrin09/LocalMiniDrama/pages/builds/latest
+```
+
+> `docs/.nojekyll` 已放置，避免 Jekyll 忽略资源。
+> 推送 `master` 后自动重建，约 30–60 秒。
+> Gitee 的「项目主页」也应填这个落地页地址，不要指向 Gitee 自身。**待办**。
 
 ### 1.4 社交预览图（只能网页上传）
 

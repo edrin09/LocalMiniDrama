@@ -136,7 +136,7 @@
 | 方言可三级覆写 | 普通话 / 陕西话 / 东北话 / 粤语 / 成都话 / 上海话；剧集 → 角色 → 分镜 | `frontend/src/utils/dialect.ts`、`normalizeDialect` |
 | 规模 | 55 个 HTTP 端点、6 张数据表、53 个前后端源文件 | 仓库实测（2026-12-05） |
 | 无需中间件 | 单机运行，无 Redis、无 Docker，并发走内存信号量 | `README` / `rate-limit.service.ts` |
-| 仓库状态 | GitHub 2 star / 0 fork / 0 issue；13 个 topics；MIT；创建于 2026-11-03 | GitHub API |
+| 仓库状态 | GitHub 2 star / 0 fork / 0 issue；20 个 topics；MIT；创建于 2026-11-03 | GitHub API |
 
 ### 3.2 必须先实测、暂不可对外引用
 
@@ -166,7 +166,7 @@
 | **90–180 秒实录** | 真实运行：贴剧本 → 拆解 → 首帧 → 质检拦截 → 重生成 → 成片；不剪辑 | ❌ 未录（最高优先级缺口） |
 | **一页对比表** | §1.4 表格导出为图（PNG/PDF），README 与落地页共用 | ⚠️ 落地页已有 HTML 版；导出图待做 |
 | **样本成片 1 集** | 自己完整跑一集，60–90 秒竖屏，作为「看得见的证据」 | ❌ 未产出 |
-| **落地页** | 单页站，放得下视频、对比表、四条命令与边界 | ✅ 本轮新增 `docs/index.html`（待开 Pages） |
+| **落地页** | 单页站，放得下视频、对比表、四条命令与边界 | ✅ `docs/index.html` 已上线 `edrin09.github.io/LocalMiniDrama` |
 
 > 与 BOKI 的差别：BOKI 的四件套是「文字证据为主」，本项目必须是「画面证据为主」。README 能说服开发者，说服不了制片。
 
@@ -303,7 +303,7 @@ B站/掘金看见  →  star（一键，零门槛）  →  clone  →  装起来
 > **只看两个数**：**star 增速**（内容有没有被看见）与 **issue 里有没有截图/日志**（看见的人有没有真跑起来）。
 > star 涨但零 issue = 内容在自嗨；issue 带截图 = 真用户。两者不要混在一起解释。
 
-**当前基线（2026-12-05 实测）**：GitHub 2 star / 0 fork / 0 issue / 13 topics / 最后 push 2026-11-08（近 4 周无提交）；Gitee 0 star / 1 watcher。
+**当前基线（2026-12-05 实测）**：GitHub 2 star / 0 fork / 0 issue / 20 topics / 最后 push 2026-12-05；Gitee 0 star / 1 watcher。
 
 ---
 
@@ -356,8 +356,12 @@ B站/掘金看见  →  star（一键，零门槛）  →  clone  →  装起来
 - [x] 品牌标识：`docs/logo.svg` + `logo.png` + favicon（替代 emoji 🎬）
 - [x] 落地页：`docs/index.html` 单页站（Hero / 痛点 / 机制 / 对比表 / 预览 / 快速开始 / 边界 / 页脚）
 - [x] 选题 #1 成稿
-- [ ] **人工**：GitHub description / topics / homepage / social preview 上传 / 头像换成 `docs/logo.png`（无 API 凭据，见 `docs/promotion/README.md` §1）
-- [ ] **人工**：Settings → Pages 选 `master` + `/docs`，落地页上线后把 Homepage 指向它
+- [x] GitHub description 纠偏：删去「数据不出本机」，改为「编排与素材留在本机，模型走你配的 Key」
+- [x] topics 补至 20 个（新增 `ai-video` / `text-to-image` / `image-to-video` / `character-consistency` / `storyboard` / `animated-comic` / `content-creation`）
+- [x] GitHub Pages 已开启（`master` + `/docs`），站点 `https://edrin09.github.io/LocalMiniDrama/`，homepage 已指向该地址
+- [ ] **人工**：上传社交预览图 `docs/social-preview.png`、头像换 `docs/logo.png`（GitHub 无对应 API，只能网页操作）
+- [x] Gitee 描述与主页对齐（主页指向落地页；**注意** Gitee `PATCH` 的令牌必须放 body 的 `access_token`，放 header 会返回 200 但字段不改）
+- [ ] **人工**：Gitee「项目标签」需网页设置（API v5 无 topics 字段）
 
 **第 2 周 · 第一条内容**
 - [ ] 录 90 秒实录（贴剧本 → 拆解 → 首帧 → 质检拦截 → 重生成 → 成片）
@@ -368,7 +372,8 @@ B站/掘金看见  →  star（一键，零门槛）  →  clone  →  装起来
 - [ ] V2EX 分享创造 1 帖
 - [ ] 即刻 / X 各 3 条（切片 + 一句话）
 - [ ] HelloGitHub 自荐、周刊 issue
-- [ ] Gitee 描述与标签对齐
+- [x] Gitee 描述与主页对齐（主页指向落地页；**注意** Gitee `PATCH` 的令牌必须放 body 的 `access_token`，放 header 会返回 200 但字段不改）
+- [ ] **人工**：Gitee「项目标签」需网页设置（API v5 无 topics 字段）
 
 **第 4 周 · 收口**
 - [ ] 跑出样本成片 1 集，作为「看得见的证据」
@@ -394,16 +399,17 @@ B站/掘金看见  →  star（一键，零门槛）  →  clone  →  装起来
 | 9 | 品牌标识 | `docs/logo.svg` / `logo.png`（384×384）/ `favicon-32.png` / `apple-touch-icon.png` | 双竖屏框 + 播放三角，表示「帧接帧」；小尺寸可辨，替代原 emoji 🎬 |
 | 10 | 单页落地页 | `docs/index.html`（+ `.nojekyll`） | 全静态、零外部依赖（不引 CDN，国内可直开）；含 §1.4 对比表 HTML 版与 §1.3 边界声明；已按 1280 宽与移动端断点实机渲染核对 |
 
-### 未执行（需凭据 / 需人工 / 需算力）
+| 11 | 远端推送 | GitHub + Gitee `master` | `7edd7e7..2cd1f30` 双平台同步成功（凭据读 `D:/wwwroot/push-tools/.git-tokens.env`） |
+| 12 | 仓库门面（API） | description / topics(20) / Pages / homepage | description 去掉「数据不出本机」；Pages 站点 `https://edrin09.github.io/LocalMiniDrama/` |
+
+### 未执行（需人工 / 需算力）
 
 | 项 | 原因 | 下一步 |
 |---|---|---|
-| GitHub description / topics / homepage 修改 | 本机无 GitHub Token、无 `gh` 登录 | 按 `docs/promotion/门面与收录清单.md` 复制粘贴，约 5 分钟 |
-| 上传社交预览图 / 仓库头像 | GitHub 只能网页上传（系统文件框） | 手动上传 `docs/social-preview.png`、头像用 `docs/logo.png` |
-| 落地页上线 | GitHub Pages 需在仓库 Settings 开启（无 API 凭据） | `Settings → Pages → Deploy from a branch → master / docs`，上线后 Homepage 填站点地址 |
+| 上传社交预览图 / 仓库头像 | GitHub 无对应 API（只能网页文件框上传） | 手动上传 `docs/social-preview.png`、头像用 `docs/logo.png` |
 | 实录视频 | 需真实跑批，消耗模型额度 | 用 3–5 镜小样录制，脚本见 `docs/promotion/` |
 | 渠道发布 | 掘金/V2EX/X 均需账号登录 | 文案已备好，复制即可 |
-| `git push` | 无远端凭据 | 本地已提交，有凭据时 `git push origin master` |
+| 对比表导出 PNG | 需排版工具介入，价值低于现有 HTML 版 | 有需求时从 `docs/index.html` 截取 |
 
 ### 取舍说明（文档建议 vs 项目现状）
 
